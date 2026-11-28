@@ -2,10 +2,12 @@
 .gitignore
 README.md
 docs/api-research.md
+docs/player-fields.md
 package.json
 release-files.txt
 scripts/build.mjs
 scripts/serve.mjs
+src/api/endfield-gacha.js
 src/api/md5.js
 src/api/skland.js
 src/app.js
@@ -16,6 +18,11 @@ src/index.html
 src/modules/catalog.js
 src/modules/explore.js
 src/modules/history.js
+src/modules/localization.js
+src/modules/player-arknights.js
+src/modules/player-data.js
+src/modules/player-endfield.js
+src/modules/player-gacha.js
 src/modules/registry.js
 src/modules/roles.js
 src/style.css
@@ -26,4 +33,5 @@ tests/browser_request.py
 tests/browser_smoke.py
 tests/modules.test.mjs
 tests/online.test.mjs
+tests/player.test.mjs
 tests/ui-contract.test.mjs

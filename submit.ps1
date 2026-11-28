@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$RepoPath, [string]$Message = 'fix: publish v0.2.5 with compatible Pages workflow')
+param([string]$RepoPath, [string]$Message = 'feat: publish v0.3.0 player dashboard')
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
 $remote = 'https://github.com/alpinekit/hypergryph-apiview.git'

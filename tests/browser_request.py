@@ -4,6 +4,7 @@ Only crypto is shimmed for the insecure document; fetch is NOT replaced.
 """
 import base64, hashlib, hmac, json, os, re, shutil
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 root = Path(__file__).resolve().parents[1] / 'dist'
 def module(path):
@@ -24,10 +25,17 @@ with sync_playwright() as p:
         if req.method=='OPTIONS': return route.fulfill(status=204,headers=cors)
         calls.append((req.method,url,req.post_data_json if req.method=='POST' else None,req.headers))
         if block[0]: return route.abort('failed')
-        if url==grant: data={'status':0,'data':{'code':'synthetic-code'}}
+        if url==grant: data={'status':0,'data':{'token':'synthetic-oauth'}} if req.post_data_json.get('type')==1 else {'status':0,'data':{'code':'synthetic-code'}}
         elif url==exchange: data={'code':0,'data':{'cred':'synthetic-cred','token':'synthetic-sign'}}
-        elif url==binding: data={'code':0,'data':{'list':[{'appCode':'endfield','bindingList':[{'uid':'test-account','roles':[{'roleId':'test-role','serverId':'1','nickname':'Synthetic'}]}]}]}}
-        elif url==card: data={'code':0,'data':{'detail':{'base':{'lastLoginTime':1700000000},'chars':[]}}}
+        elif url==binding: data={'code':0,'data':{'list':[{'appCode':'endfield','bindingList':[{'uid':'test-account','roles':[{'roleId':'test-role','serverId':'1','nickname':'Synthetic'}]}]},{'appCode':'arknights','bindingList':[{'uid':'ark-test','nickName':'博士'}]}]}}
+        elif url==card: data={'code':0,'data':{'detail':{'base':{'lastLoginTime':1700000000,'level':10},'chars':[{'charData':{'name':'Laevatain','rarity':{'key':'rarity_6'}},'level':60,'ownTs':1700000000},{'charData':{'name':'unmapped_id'},'level':10}],'domain':[{'name':'四号谷地','level':2,'collections':[{'trchestCount':3}]}]}}}
+        elif '/player/info?' in url: data={'code':0,'data':{'status':{'lastOnlineTs':1700000000},'chars':[{'charId':'char_124_kroos','level':55,'gainTime':1700000000}]}}
+        elif '/account/binding/v1/binding_list?' in url: data={'code':0,'data':[{'uid':'test-account','roles':[{'roleId':'test-role','serverId':'1'}]}]}
+        elif url.endswith('/u8_token_by_uid'): data={'code':0,'data':{'token':'synthetic-u8'}}
+        elif '/api/record/char?' in url:
+            q=parse_qs(urlparse(url).query); assert q['token']==['synthetic-u8'];data={'code':0,'data':{'list':[{'seqId':'2','charName':'Laevatain','poolName':'测试卡池','gachaTs':1700000000}] if q['pool_type'][0].endswith('Special') else [],'hasMore':False}}
+        elif '/api/record/weapon/pool?' in url: data={'code':0,'data':[{'poolId':'wp','poolName':'测试武器池'}]}
+        elif '/api/record/weapon?' in url: data={'code':0,'data':{'list':[{'seqId':'1','weaponName':'测试武器','poolName':'测试武器池','gachaTs':1700000000}],'hasMore':False}}
         else: unexpected.append(url);return route.abort()
         route.fulfill(status=200,headers=cors,json=data)
     page.route('**/*',intercept)
@@ -41,7 +49,7 @@ with sync_playwright() as p:
         calls.clear();observed.clear()
         page.locator('#hg-token').fill(value);page.locator('#auth-connect').click()
         try:
-            expect(page.locator('#auth-state')).to_have_text('已授权 · 1 个角色');expect(page.locator('#results')).to_contain_text('最近游戏登录')
+            expect(page.locator('#auth-state')).to_have_text('已授权 · 2 个角色');expect(page.locator('#results')).to_contain_text('最近游戏登录')
         except Exception:
             print('DEBUG',page.locator('#auth-error').text_content(),[(c[0],c[1]) for c in calls],observed,errors,flush=True);raise
         assert [(c[0],c[1]) for c in calls]==[('POST',grant),('POST',exchange),('GET',binding),('GET',card)],[(c[0],c[1]) for c in calls]
@@ -52,6 +60,13 @@ with sync_playwright() as p:
         assert calls[3][3]['cred']=='synthetic-cred'
         assert token not in str(calls[1:]);assert page.locator('#hg-token').input_value()==''
         print('PASS native fetch POST: '+('official JSON input' if value.startswith('{') else 'raw token input')+'; exact body; 4 requests intercepted; autoquery',flush=True)
+        if value==token:
+            page.get_by_role('button',name='干员',exact=True).click();expect(page.locator('#results')).to_contain_text('莱万汀');expect(page.locator('#results')).not_to_contain_text('unmapped_id')
+            page.get_by_role('button',name='地区探索',exact=True).click();expect(page.locator('#results')).to_contain_text('四号谷地');expect(page.locator('#results')).not_to_contain_text('谜质')
+            page.locator('#gacha-query').click();expect(page.locator('#results')).to_contain_text('测试武器',timeout=20000);expect(page.locator('#results')).to_contain_text('莱万汀');assert any('/api/record/weapon?' in c[1] for c in calls)
+            page.locator('button[data-id=arknights]').click();expect(page.locator('#results')).to_contain_text('最近在线记录');page.get_by_role('button',name='干员',exact=True).click();expect(page.locator('#results')).to_contain_text('克洛丝');expect(page.locator('#gacha-query')).not_to_be_visible()
+            page.locator('button[data-id=endfield]').click();expect(page.locator('#results')).to_contain_text('最近游戏登录');page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert page.locator('button[data-id=bindings],button[data-id=version]').count()==0
+            print('PASS player tabs, exact Chinese aliases, unknown field hiding, both games, native gacha requests, mobile layout',flush=True)
         page.locator('#logout').click();page.locator('#auth-open').click()
     calls.clear();block[0]=True
     page.locator('#hg-token').fill(token);page.locator('#auth-connect').click();expect(page.locator('#auth-error')).to_contain_text('1/3 通行证授权');expect(page.locator('#auth-connect')).to_be_enabled();assert len(calls)==1

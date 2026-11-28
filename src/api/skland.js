@@ -1,4 +1,5 @@
 import {md5} from './md5.js';
+import {readEndfieldGacha} from './endfield-gacha.js';
 const AUTH='https://as.hypergryph.com', API='https://zonai.skland.com';
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const nonempty=v=>typeof v==='string'&&!!v.trim();
@@ -39,14 +40,14 @@ export function normalizeRoles(response){
   return [...unique.values()];
 }
 export class SklandSession{
-  #cred='';#secret='';#roles=[];#binding=null;#transport;#generation=0;#ready=false;#device='';
+  #cred='';#secret='';#roles=[];#binding=null;#transport;#generation=0;#ready=false;#device='';#passport='';
   constructor(transport=(url,options)=>globalThis.fetch(url,options)){this.#transport=transport;}
   get roles(){return this.#roles.map(r=>({...r}));}
   get connected(){return this.#ready;}
-  clear(){this.#generation++;this.#cred='';this.#secret='';this.#roles=[];this.#binding=null;this.#ready=false;this.#device='';}
+  clear(){this.#generation++;this.#cred='';this.#secret='';this.#roles=[];this.#binding=null;this.#ready=false;this.#device='';this.#passport='';}
   #check(gen,signal){if(signal?.aborted)throw new DOMException('请求取消','AbortError');if(gen!==this.#generation)throw Error('会话已取消');}
   async #request(base,path,{body,headers={},query='',signal,stage='查询'}={}){
-    let res;try{res=await this.#transport(base+path+(query?'?'+query:''),{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal});}catch(e){if(e.name==='AbortError'||signal?.aborted)throw new DOMException('请求取消','AbortError');throw Error(`${stage}：网络请求未完成（可能为 CORS、DNS 或网络限制）。请检查浏览器 Network 中的 OPTIONS / 请求状态；不要关闭浏览器安全机制。`);}
+    let res;try{res=await this.#transport(base+path+(query?'?'+query:''),{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal});}catch(e){if(e.name==='AbortError'||signal?.aborted)throw new DOMException('请求取消','AbortError');throw Error(`${stage}：网络请求未完成（可能为 CORS、DNS 或网络限制）。请检查网络后重试。`);}
     if(!res.ok)throw Error(`${stage}：HTTP ${res.status}`);
     let data;try{data=await res.json();}catch{throw Error(`${stage}：接口未返回有效 JSON`);}
     if(!data||typeof data!=='object'||Array.isArray(data))throw Error(`${stage}：响应结构无效`);
@@ -58,16 +59,16 @@ export class SklandSession{
     try{
       const token=passportToken(input);this.#check(gen,signal);
       this.#device=btoa(crypto.randomUUID());
-      onStage('1/3 · 正在向鹰角通行证交换授权码');
+      onStage('1/3 · 正在验证通行证');
       const grant=await this.#request(AUTH,'/user/oauth2/v2/grant',{body:{token,appCode:'4ca99fa6b56cc2ba',type:0},signal,stage:'1/3 通行证授权'});
       this.#check(gen,signal);const code=grant.data?.code;if(!nonempty(code))throw Error('1/3 通行证授权：缺少授权码');
-      onStage('2/3 · 正在换取森空岛 Cred 与签名密钥');
+      onStage('2/3 · 正在连接森空岛');
       const session=await this.#request(API,'/web/v1/user/auth/generate_cred_by_code',{body:{kind:1,code},signal,stage:'2/3 森空岛凭证交换'});
       this.#check(gen,signal);this.#cred=session.data?.cred??'';this.#secret=session.data?.token??'';
       if(!nonempty(this.#cred)||!nonempty(this.#secret))throw Error('2/3 森空岛凭证交换：缺少 cred 或签名 token，当前响应不兼容');
-      onStage('3/3 · 正在签名并读取本人绑定角色');
+      onStage('3/3 · 正在获取游戏角色');
       const binding=await this.#signed('/api/v1/game/player/binding','',null,signal,'3/3 角色绑定');
-      this.#check(gen,signal);this.#roles=normalizeRoles(binding);this.#binding=binding;this.#ready=true;return this.roles;
+      this.#check(gen,signal);this.#roles=normalizeRoles(binding);this.#binding=binding;this.#passport=token;this.#ready=true;return this.roles;
     }catch(e){if(gen===this.#generation)this.clear();throw e;}
   }
   async #signed(path,query,role,signal,stage='游戏查询'){
@@ -77,12 +78,16 @@ export class SklandSession{
     const data=await this.#request(API,path,{query,signal,stage,headers:{...headers,cred:this.#cred,...(end?{'sk-game-role':`3_${role.roleId}_${role.serverId}`}:{})}});
     this.#check(gen,signal);return data;
   }
+  async queryEndfieldGacha(index,signal){
+    const role=this.#roles[index],gen=this.#generation;if(!this.connected||!role||role.game!=='endfield')throw Error('请选择本人终末地角色');
+    const result=await readEndfieldGacha({passport:this.#passport,role,signal,request:async(...args)=>{this.#check(gen,signal);const result=await this.#request(...args);this.#check(gen,signal);return result;}});this.#check(gen,signal);return result;
+  }
   async query(module,index,signal){
     if(!this.connected)throw Error('请先连接本人账号');
     if(module==='bindings')return structuredClone(this.#binding);
     const r=this.#roles[index];if(!r||r.game!==module)throw Error('请选择本人绑定的对应游戏角色');
     if(module==='arknights')return this.#signed('/api/v1/game/player/info',new URLSearchParams({uid:r.uid}).toString(),r,signal,'明日方舟角色卡');
-    if(module==='endfield')return this.#signed('/api/v1/game/endfield/card/detail',new URLSearchParams({roleId:r.roleId,serverId:r.serverId}).toString(),r,signal,'终末地角色卡（国服实验性）');
+    if(module==='endfield')return this.#signed('/api/v1/game/endfield/card/detail',new URLSearchParams({roleId:r.roleId,serverId:r.serverId}).toString(),r,signal,'终末地角色卡');
     throw Error('该模块尚未接入在线查询');
   }
 }
