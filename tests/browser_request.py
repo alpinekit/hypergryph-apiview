@@ -44,6 +44,7 @@ with sync_playwright() as p:
     page.evaluate('''() => {Object.defineProperty(crypto,'randomUUID',{value:()=> '00000000-0000-4000-8000-000000000001'});Object.defineProperty(crypto,'subtle',{value:{importKey:async(_,key)=>Array.from(key),sign:async(_,key,msg)=>Uint8Array.from(await testHmac(key,Array.from(msg))).buffer}})}''')
     assert page.evaluate("Function.prototype.toString.call(fetch).includes('[native code]')")
     page.evaluate('(url)=>import(url).then(()=>true)',module(root/'app.js'))
+    expect(page).to_have_title(re.compile('卡回归计算器'));expect(page.locator('#results h2')).to_have_text('卡回归计算器 · 未登录时长查询')
     page.locator('#auth-open').click();page.locator('#auth-connect').click();expect(page.locator('#auth-error')).to_contain_text('请输入通行证');assert not calls
     for value in [json.dumps({'code':0,'data':{'content':token}}),token]:
         calls.clear();observed.clear()

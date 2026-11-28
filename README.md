@@ -32,3 +32,10 @@ Windows 解压发布包，双击 `submit.cmd`，仅需 Git for Windows 和系统
 - 时长在页面内自动更新，不额外发起网络请求。
 - 游戏切换、分类与子标签页、手机列表卡片、搜索及分批显示。
 - 提交脚本仍仅需 Git，无 Node.js 依赖。
+
+## v0.3.2
+
+- 静态 HTML 增加中文搜索标题、描述、canonical、Open Graph、分享描述及站点地图 `sitemap.xml`。
+- 搜索意图：卡回归计算器（未登录时长参考）、终末地最后登录时间、明日方舟在线记录查询、干员收藏、终末地寻访记录。
+- 登录前有简短说明；登录后保持原有数据界面。未登录时长不代表回归资格，不新增未经核实的回归天数规则。
+- 发布后可在 Google Search Console 提交项目站点地图：https://alpinekit.github.io/hypergryph-apiview/sitemap.xml 。搜索收录及排名由搜索引擎决定。

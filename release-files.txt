@@ -25,6 +25,7 @@ src/modules/player-endfield.js
 src/modules/player-gacha.js
 src/modules/registry.js
 src/modules/roles.js
+src/sitemap.xml
 src/style.css
 submit.cmd
 submit.ps1
