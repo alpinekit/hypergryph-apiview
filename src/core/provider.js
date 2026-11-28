@@ -1,0 +1,2 @@
+import {parseJson} from './data.js';
+export async function publicQuery(module,region,signal){const url=module.publicUrls?.[region];if(!url)throw new Error('该模块没有配置匿名公开查询');const response=await fetch(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal});if(!response.ok)throw new Error(`HTTP ${response.status}`);if(!/json/i.test(response.headers.get('content-type')??''))throw new Error('接口没有返回 JSON');return parseJson(await response.text());}

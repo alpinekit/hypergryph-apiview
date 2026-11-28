@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {modules} from '../src/modules/registry.js';import {timestamp,formatTime,parseJson,ageDays} from '../src/core/data.js';import {endfield,arknights} from '../src/modules/roles.js';import {history} from '../src/modules/history.js';import {publicQuery} from '../src/core/provider.js';
+for(const m of modules)test(`demo: ${m.id}`,()=>{const r=m.run(m.demo,{region:'cn',zone:'UTC',module:m.id,now:1795900000000});assert.ok(r.metrics.length);assert.ok(Array.isArray(r.sections));assert.ok(r.notes.length);});
+test('timestamp units and unknowns',()=>{assert.equal(timestamp(1700000000),1700000000000);assert.equal(timestamp('1700000000000'),1700000000000);assert.equal(timestamp('2023-11-14T22:13:20Z'),1700000000000);for(const x of [null,0,-1,'bad','2023-01-01',true])assert.equal(timestamp(x),null);assert.equal(formatTime(null),'未提供');assert.equal(ageDays(1795900000,1795800000000),null);});
+test('endfield never substitutes saveTime for login',()=>{const r=endfield({base:{saveTime:1700000000}},{zone:'UTC'});assert.equal(r.metrics[0].value,'未提供');assert.notEqual(r.metrics[1].value,'未提供');});
+test('arknights handles missing char count',()=>assert.equal(arknights({status:{}}).metrics.at(-1).value,'未提供'));
+test('business error rejected',()=>assert.throws(()=>endfield({code:401,data:{base:{}}}),/业务错误/));
+test('history counts per pull without cross-pool inference',()=>{const r=history({records:[{pool:'A',chars:[{rarity:5},{rarity:4}]},{pool:'B',rarity:5}]});assert.equal(r.metrics[0].value,'3');assert.equal(r.sections[0].rows.length,3);});
+test('large or malformed data rejected',()=>{assert.throws(()=>parseJson('{'));assert.throws(()=>parseJson(' '.repeat(5*1024*1024+1)),/5 MiB/);});
+test('unconfigured public query never calls network',async()=>{await assert.rejects(publicQuery(modules[0],'cn'),/没有配置/);});
