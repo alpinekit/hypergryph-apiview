@@ -2,7 +2,7 @@
 
 该仓库希望通过可视化的方式调用鹰角网络接口使您得知更多想要的有关信息。
 
-首要功能：查询部分游戏的上次登录时间（v0.2.0 新增实验性国服在线查询）。
+首要功能：查询部分游戏的上次登录时间（v0.2.1 修正通行证引导，并保留实验性国服在线查询）。
 
 模块化、无运行时依赖的 GitHub Pages 前端，用于在线读取本人授权的游戏响应或查看公开资料。基于 `docs/api-research.md`，并非官方项目。所有示例均为虚构。
 
@@ -23,6 +23,15 @@ npm run dev
 将代码推送到仓库的 `main` 分支，在 Settings → Pages → Build and deployment → Source 选择 GitHub Actions。工作流先测试再构建 `dist/`，成功后发布。PR 仅测试和构建，不发布。无需自定义 PAT 或把任何 token 配置到 Actions。若组织有额外 Pages 政策，请按实际设置处理。
 
 预期发布地址（须成功部署后才可访问）： https://alpinekit.github.io/hypergryph-apiview/ 。
+
+## 国服账号授权（v0.2.1）
+
+1. 在同一浏览器打开 [鹰角网络通行证](https://user.hypergryph.com/) 并登录本人账号。
+2. 打开 [通行证凭证页面](https://web-api.hypergryph.com/account/info/hg)，取得响应 `data.content`。官方凭证敏感，请勿分享；只在自行审阅且信任的本地或自托管版本中使用。
+3. 在右上角账号授权粘贴该字符串或完整成功响应 JSON。程序仅提取 `data.content`。
+4. 依次向官方通行证交换授权码、向森空岛交换 `cred` 和签名 `token`、签名获取本人角色绑定。任何步骤失败会显示具体阶段；未完成绑定不会显示已授权。
+
+通行证 Token、授权码、森空岛 Cred、签名 token 是不同的数据，不能混用。来源：[通行证入口与凭证路径](https://github.com/AEtherside/skland-daily-attendance/blob/main/README.md)、[两步换算说明](https://github.com/xjwwjx/skland-auto-sign/blob/main/NOTES.md)。网页直接向官方域名发请求，没有公共代理。若跨域预检被拒，纯 Pages 无法保证在线功能；不要关闭浏览器安全机制。国服终末地角色卡仍是实验性适配，不能以国际服样本替代国服真实响应。
 
 ## 当前功能
 
@@ -68,3 +77,10 @@ scripts/              构建及本地预览
 参考 [国服认证与历史角色卡](https://github.com/ProbiusOfficial/Skland_API)、[国服社区签名开发笔记](https://github.com/xjwwjx/skland-auto-sign/blob/main/NOTES.md)、[国际服终末地字段与请求结构](https://github.com/AixLnyt/skport-api-docs)。国服终末地卡片使用国际服结构作实验性适配，非已验证路由；国服签名参数、凭证响应、CORS 及业务权限都需要用本人账户验证。页面不会把错误或演示值展示为真实查询。
 
 部署后应先检查页面加载，再用本人凭证确认授权、绑定、角色卡、字段缺失与断开会话。测试使用虚构响应，不向官方发送任何凭证。
+
+## v0.2.1 回归检查
+
+- `npm test`：28 项测试使用虚构响应，验证授权步骤、错误状态、取消、角色数据、签名与字段解析。
+- `npm run build`：构建静态 Pages。
+- 可选浏览器回归：安装 Python Playwright 和 Chromium，执行 `python tests/browser_smoke.py`（可设置 `CHROMIUM_PATH`）。脚本拦截目标接口并提供虚构响应，不发送真实凭证。此次沙盒 Chromium 导航被管理员策略阻断，未验证实际页面交互。
+- 未进行真实账号授权、官方 CORS 验证或 GitHub 云端部署。

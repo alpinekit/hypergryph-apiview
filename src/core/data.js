@@ -1,7 +1,7 @@
 export const MISSING = '未提供';
 export function unwrap(input) {
   if (!input || typeof input !== 'object') throw new Error('需要 JSON 对象或数组');
-  if (!Array.isArray(input) && ((typeof input.code === 'number' && input.code !== 0 && input.code !== 200) || input.success === false)) throw new Error('响应包含业务错误，请确认数据来源和权限');
+  if (!Array.isArray(input) && ((input.code!==undefined && !['0','200'].includes(String(input.code))) || (input.status!==undefined && typeof input.status!=='object' && !['0','200'].includes(String(input.status))) || input.success === false)) throw new Error('响应包含业务错误，请确认数据来源和权限');
   return input.data ?? input.result ?? input;
 }
 export function get(o, path) { return path.split('.').reduce((v,k)=>v?.[k],o); }
