@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$RepoPath, [string]$Message = 'chore: publish v0.2.4 without local build requirements')
+param([string]$RepoPath, [string]$Message = 'fix: publish v0.2.5 with compatible Pages workflow')
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
 $remote = 'https://github.com/alpinekit/hypergryph-apiview.git'

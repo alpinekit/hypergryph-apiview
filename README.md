@@ -1,4 +1,4 @@
-# hypergryph-apiview v0.2.4
+# hypergryph-apiview v0.2.5
 
 通过可视化方式查询鹰角网络本人授权的游戏数据。非官方项目。首要功能是查询游戏最后登录相关时间，并解释 API 返回但未充分展示的字段。
 
@@ -22,13 +22,13 @@
 
 ## 排查
 
-- 页面初始化失败：检查 Actions、页面版本（v0.2.4）、Ctrl+F5 后的 JS 加载状态。
+- 页面初始化失败：检查 Actions、页面版本（v0.2.5）、Ctrl+F5 后的 JS 加载状态。
 - 点击授权后会显示本地校验或 1/3 通行证、2/3 森空岛、3/3 角色绑定阶段；失败时显示具体阶段及 HTTP/业务状态（若可读取）。
 - Network 只出现 OPTIONS 或请求被 CORS 拒绝：纯 GitHub Pages 无法控制目标服务器的跨域许可。不要关闭浏览器安全机制，不要使用公共凭证代理。真实服务端联调仍需本人在可信版本测试。
 
 ## 构建与测试
 
-Node.js 22+，运行 `npm test`、`npm run build`、`npm run dev`。本地预览 http://127.0.0.1:4173/ 。GitHub Actions 先运行 Node 单元测试、构建，再运行真实 Chromium 的模拟接口交互回归测试；均成功后才发布 Pages。测试不使用真实凭证，也不访问官方 API。浏览器测试本地运行：`python -m pip install playwright==1.51.0`、`python -m playwright install chromium`、`python tests/browser_smoke.py`。
+Node.js 22+，运行 `npm test`、`npm run build`、`npm run dev`。本地预览 http://127.0.0.1:4173/ 。GitHub Actions 固定使用 ubuntu-24.04，仅运行 Node 单元测试、构建并发布 Pages；不再安装 Python、Playwright 或 Chromium。浏览器回归由开发者在聊天沙盒中运行。测试不使用真实凭证，也不访问官方 API。浏览器测试本地运行：`python -m pip install playwright==1.51.0`、`python -m playwright install chromium`、`python tests/browser_smoke.py`。
 
 部署：推送 main，Pages Source 选择 GitHub Actions。预期地址 https://alpinekit.github.io/hypergryph-apiview/ 。API 资料见 `docs/api-research.md`。
 
@@ -45,3 +45,7 @@ Windows 一键发布：解压后双击 `submit.cmd`。仅需 Git for Windows 和
 
 ## v0.2.4
 仅修正发布脚本和版本标识，不改变在线 API 逻辑。双击 submit.cmd 即可提交；不要求用户安装开发环境。
+
+## v0.2.5
+
+修复 Actions 日志中的 Ubuntu 26.04 / Playwright 1.51 不兼容问题。部署工作流不再安装浏览器，固定 Ubuntu 24.04；保留沙盒浏览器测试脚本以及无需 Node.js 的一键提交。API 业务逻辑不变。
