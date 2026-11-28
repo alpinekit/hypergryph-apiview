@@ -2,7 +2,7 @@
 Uses built files embedded in about:blank due to sandbox navigation restrictions.
 Only crypto is shimmed for the insecure document; fetch is NOT replaced.
 """
-import base64, hashlib, hmac, json, os, re, shutil
+import base64, hashlib, hmac, json, os, re, shutil, time
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
@@ -28,7 +28,7 @@ with sync_playwright() as p:
         if url==grant: data={'status':0,'data':{'token':'synthetic-oauth'}} if req.post_data_json.get('type')==1 else {'status':0,'data':{'code':'synthetic-code'}}
         elif url==exchange: data={'code':0,'data':{'cred':'synthetic-cred','token':'synthetic-sign'}}
         elif url==binding: data={'code':0,'data':{'list':[{'appCode':'endfield','bindingList':[{'uid':'test-account','roles':[{'roleId':'test-role','serverId':'1','nickname':'Synthetic'}]}]},{'appCode':'arknights','bindingList':[{'uid':'ark-test','nickName':'博士'}]}]}}
-        elif url==card: data={'code':0,'data':{'detail':{'base':{'lastLoginTime':1700000000,'level':10},'chars':[{'charData':{'name':'Laevatain','rarity':{'key':'rarity_6'}},'level':60,'ownTs':1700000000},{'charData':{'name':'unmapped_id'},'level':10}],'domain':[{'name':'四号谷地','level':2,'collections':[{'trchestCount':3}]}]}}}
+        elif url==card: data={'code':0,'data':{'detail':{'base':{'lastLoginTime':int(time.time())-3*86400-5*3600-17*60,'level':10},'chars':[{'charData':{'name':'Laevatain','rarity':{'key':'rarity_6'}},'level':60,'ownTs':1700000000},{'charData':{'name':'unmapped_id'},'level':10}]+[{'charData':{'name':f'测试干员{i+1}','rarity':{'key':'rarity_5'}},'level':20} for i in range(45)],'domain':[{'name':'四号谷地','level':2,'collections':[{'trchestCount':3}],'settlements':[{'name':'测试据点','level':2}]}]}}}
         elif '/player/info?' in url: data={'code':0,'data':{'status':{'lastOnlineTs':1700000000},'chars':[{'charId':'char_124_kroos','level':55,'gainTime':1700000000}]}}
         elif '/account/binding/v1/binding_list?' in url: data={'code':0,'data':[{'uid':'test-account','roles':[{'roleId':'test-role','serverId':'1'}]}]}
         elif url.endswith('/u8_token_by_uid'): data={'code':0,'data':{'token':'synthetic-u8'}}
@@ -61,11 +61,11 @@ with sync_playwright() as p:
         assert token not in str(calls[1:]);assert page.locator('#hg-token').input_value()==''
         print('PASS native fetch POST: '+('official JSON input' if value.startswith('{') else 'raw token input')+'; exact body; 4 requests intercepted; autoquery',flush=True)
         if value==token:
-            page.get_by_role('button',name='干员',exact=True).click();expect(page.locator('#results')).to_contain_text('莱万汀');expect(page.locator('#results')).not_to_contain_text('unmapped_id')
-            page.get_by_role('button',name='地区探索',exact=True).click();expect(page.locator('#results')).to_contain_text('四号谷地');expect(page.locator('#results')).not_to_contain_text('谜质')
+            expect(page.locator('.metric.elapsed')).to_contain_text('未登录时长');page.locator('.section-tabs').get_by_role('button',name='游戏生涯',exact=True).click();expect(page.locator('.metric.elapsed')).to_contain_text('未登录时长');page.locator('.section-tabs').get_by_role('button',name='收藏与养成',exact=True).click();expect(page.locator('#results')).to_contain_text('莱万汀');expect(page.locator('#results')).not_to_contain_text('unmapped_id');assert page.locator('tbody tr').count()==40;page.get_by_role('button',name='加载更多').click();assert page.locator('tbody tr').count()==46;page.locator('.filter').fill('莱万汀');assert page.locator('tbody tr').count()==1;page.locator('.filter').fill('')
+            page.locator('.section-tabs').get_by_role('button',name='探索与建设',exact=True).click();expect(page.locator('#results')).to_contain_text('四号谷地');expect(page.locator('#results')).not_to_contain_text('谜质');page.locator('.sub-tabs').get_by_role('button',name='据点',exact=True).click();expect(page.locator('#results')).to_contain_text('测试据点')
             page.locator('#gacha-query').click();expect(page.locator('#results')).to_contain_text('测试武器',timeout=20000);expect(page.locator('#results')).to_contain_text('莱万汀');assert any('/api/record/weapon?' in c[1] for c in calls)
-            page.locator('button[data-id=arknights]').click();expect(page.locator('#results')).to_contain_text('最近在线记录');page.get_by_role('button',name='干员',exact=True).click();expect(page.locator('#results')).to_contain_text('克洛丝');expect(page.locator('#gacha-query')).not_to_be_visible()
-            page.locator('button[data-id=endfield]').click();expect(page.locator('#results')).to_contain_text('最近游戏登录');page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert page.locator('button[data-id=bindings],button[data-id=version]').count()==0
+            page.locator('button[data-id=arknights]').click();expect(page.locator('#results')).to_contain_text('最近在线记录');expect(page.locator('.metric.elapsed')).to_contain_text('距最近在线记录');page.locator('.section-tabs').get_by_role('button',name='收藏与养成',exact=True).click();expect(page.locator('#results')).to_contain_text('克洛丝');expect(page.locator('#gacha-query')).not_to_be_visible()
+            page.locator('button[data-id=endfield]').click();expect(page.locator('#results')).to_contain_text('最近游戏登录');page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(root.parent/'preview-mobile.png'));page.locator('.section-tabs').get_by_role('button',name='收藏与养成',exact=True).click();assert page.locator('tbody tr').first.evaluate("el=>getComputedStyle(el).display==='grid'");page.locator('.filter').fill('莱万汀');page.screenshot(path=str(root.parent/'preview-roster.png'));page.set_viewport_size({'width':320,'height':640});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert page.locator('button[data-id=bindings],button[data-id=version]').count()==0
             print('PASS player tabs, exact Chinese aliases, unknown field hiding, both games, native gacha requests, mobile layout',flush=True)
         page.locator('#logout').click();page.locator('#auth-open').click()
     calls.clear();block[0]=True

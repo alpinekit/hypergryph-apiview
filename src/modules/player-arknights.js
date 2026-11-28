@@ -7,7 +7,7 @@ export function playerArknights(input,{zone='Asia/Shanghai',now=Date.now()}={}){
  const raw=list(r.chars),chars=(raw??[]).filter(obj).map(c=>{const meta=dict(r.charInfoMap,c.charId);return {raw:c,name:akOperator(c.charId,meta?.name,c.name),gain:c.gainTime,stars:starsAK(meta?.rarity),job:job(meta?.profession),level:n(c.level,1),phase:n(c.evolvePhase,0,2),pot:n(c.potentialRank,0,5),skill:n(c.mainSkillLvl,1,7)};});
  const b=obj(r.building),ap=obj(s.ap);
  const overview=metrics(metric('博士等级',n(s.level)),metric('已拥有干员',raw?raw.length:null),metric('理智（记录值）',range(n(ap?.current),n(ap?.max))??n(ap?.current)),metric('理智回满时间',time(ap?.completeRecoveryTime,zone)),metric('家具数量',n(b?.furniture)),metric('时装记录数量',list(r.skins)?.length));
- const bio=career(s.registerTs,s.lastOnlineTs,s.storeTs,chars,zone,now);for(const m of bio.metrics)if(m.label==='最近游戏登录')m.label='最近在线记录';
+ const bio=career(s.registerTs,s.lastOnlineTs,s.storeTs,chars,zone,now,'online');
  const roster=section('干员',['干员','星级','职业','等级','精英化','额外潜能','技能等级','入队时间'],chars.map(c=>[c.name,star(c.stars),c.job,c.level,c.phase,c.pot,c.skill,time(c.gain,zone)]),metrics(metric('精英二干员',tally(raw?chars:null,c=>c.phase===null?null:c.phase===2)),metric('满额外潜能干员',tally(raw?chars:null,c=>c.pot===null?null:c.pot===5))));
  const sk=[];for(const c of chars){const skills=list(c.raw.skills);if(!skills||!c.name)continue;const levels=skills.map(k=>n(k?.specializeLevel,0,3));if(levels.every(v=>v!==null))sk.push([c.name,c.skill,levels.filter(x=>x===3).length]);}
  const skills=section('技能养成',['干员','技能等级','专三技能数量'],sk);

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$RepoPath, [string]$Message = 'feat: publish v0.3.0 player dashboard')
+param([string]$RepoPath, [string]$Message = 'feat: publish v0.3.1 compact player dashboard')
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
 $remote = 'https://github.com/alpinekit/hypergryph-apiview.git'

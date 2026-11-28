@@ -12,3 +12,21 @@ test('gacha rejects other role rather than guessing binding',async()=>{let n=0;a
 test('gacha does not output ambiguous numeric rarity or raw pool codes',()=>{const r=gachaSections([{kind:'char',label:'测试卡池',complete:false,entries:[{charName:'测试干员',poolName:'测试卡池',gachaTs:t,rarity:5},{charName:'unknown_id',poolName:'unknown_pool',gachaTs:t,rarity:6}]}],opts);assert.equal(r[0].rows.length,1);assert.equal(r.length,1);assert.ok(!JSON.stringify(r).includes('unknown'));});
 import {efOperator,akOperator,efJob} from '../src/modules/localization.js';
 test('official Chinese exact aliases and game-specific professions',()=>{assert.equal(efOperator('Laevatain'),'莱万汀');assert.equal(efOperator('Gilberta'),'洁尔佩塔');assert.equal(akOperator('char_124_kroos'),'克洛丝');assert.equal(efOperator('unrecognized'),null);assert.equal(efJob('Striker'),'突击');assert.equal(efJob('SNIPER'),null);});
+import {elapsedSince} from '../src/modules/player-data.js';
+test('elapsed duration uses login only, hides future, invalid and contradictory timestamps',()=>{
+ const now=(t+3*86400+5*3600+17*60)*1000;
+ assert.equal(elapsedSince(t,now),'3 天 5 小时 17 分钟');
+ assert.equal(elapsedSince(t*1000,now),'3 天 5 小时 17 分钟');
+ assert.equal(elapsedSince(t,t*1000+59999),'不足 1 分钟');
+ assert.equal(elapsedSince(t,t*1000+60000),'1 分钟');
+ assert.equal(elapsedSince(t,t*1000-1),null);
+ for(const bad of [null,undefined,0,'not-a-time',false])assert.equal(elapsedSince(bad,now),null);
+ const get=(fn,input)=>fn(input,{now,zone:'UTC'}).sections.find(s=>s.title==='游戏生涯')?.metrics??[];
+ const efMetrics=get(playerEndfield,{base:{lastLoginTime:t,saveTime:t+100}});
+ assert.equal(efMetrics.find(m=>m.label==='未登录时长').value,'3 天 5 小时 17 分钟');
+ assert.equal(efMetrics.find(m=>m.label==='未登录时长').since,t*1000);
+ for(const base of [{saveTime:t},{lastLoginTime:now+60000},{createTime:t+1,lastLoginTime:t}])assert.ok(!get(playerEndfield,{base}).some(m=>m.label==='未登录时长'));
+ const akMetrics=get(playerArknights,{status:{lastOnlineTs:t}});
+ assert.equal(akMetrics.find(m=>m.label==='距最近在线记录').value,'3 天 5 小时 17 分钟');
+ assert.ok(!akMetrics.some(m=>m.label==='未登录时长'));
+});
