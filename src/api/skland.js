@@ -39,11 +39,11 @@ export function normalizeRoles(response){
   return [...unique.values()];
 }
 export class SklandSession{
-  #cred='';#secret='';#roles=[];#transport;#generation=0;#ready=false;#device='';
-  constructor(transport=fetch){this.#transport=transport;}
+  #cred='';#secret='';#roles=[];#binding=null;#transport;#generation=0;#ready=false;#device='';
+  constructor(transport=(url,options)=>globalThis.fetch(url,options)){this.#transport=transport;}
   get roles(){return this.#roles.map(r=>({...r}));}
   get connected(){return this.#ready;}
-  clear(){this.#generation++;this.#cred='';this.#secret='';this.#roles=[];this.#ready=false;this.#device='';}
+  clear(){this.#generation++;this.#cred='';this.#secret='';this.#roles=[];this.#binding=null;this.#ready=false;this.#device='';}
   #check(gen,signal){if(signal?.aborted)throw new DOMException('请求取消','AbortError');if(gen!==this.#generation)throw Error('会话已取消');}
   async #request(base,path,{body,headers={},query='',signal,stage='查询'}={}){
     let res;try{res=await this.#transport(base+path+(query?'?'+query:''),{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal});}catch(e){if(e.name==='AbortError'||signal?.aborted)throw new DOMException('请求取消','AbortError');throw Error(`${stage}：网络请求未完成（可能为 CORS、DNS 或网络限制）。请检查浏览器 Network 中的 OPTIONS / 请求状态；不要关闭浏览器安全机制。`);}
@@ -67,7 +67,7 @@ export class SklandSession{
       if(!nonempty(this.#cred)||!nonempty(this.#secret))throw Error('2/3 森空岛凭证交换：缺少 cred 或签名 token，当前响应不兼容');
       onStage('3/3 · 正在签名并读取本人绑定角色');
       const binding=await this.#signed('/api/v1/game/player/binding','',null,signal,'3/3 角色绑定');
-      this.#check(gen,signal);this.#roles=normalizeRoles(binding);this.#ready=true;return this.roles;
+      this.#check(gen,signal);this.#roles=normalizeRoles(binding);this.#binding=binding;this.#ready=true;return this.roles;
     }catch(e){if(gen===this.#generation)this.clear();throw e;}
   }
   async #signed(path,query,role,signal,stage='游戏查询'){
@@ -79,7 +79,7 @@ export class SklandSession{
   }
   async query(module,index,signal){
     if(!this.connected)throw Error('请先连接本人账号');
-    if(module==='bindings')return {data:{list:this.roles.map(r=>({appCode:r.game,bindingList:[{roleId:r.roleId,serverId:r.serverId,channelName:r.channel,nickname:r.name}]}))}};
+    if(module==='bindings')return structuredClone(this.#binding);
     const r=this.#roles[index];if(!r||r.game!==module)throw Error('请选择本人绑定的对应游戏角色');
     if(module==='arknights')return this.#signed('/api/v1/game/player/info',new URLSearchParams({uid:r.uid}).toString(),r,signal,'明日方舟角色卡');
     if(module==='endfield')return this.#signed('/api/v1/game/endfield/card/detail',new URLSearchParams({roleId:r.roleId,serverId:r.serverId}).toString(),r,signal,'终末地角色卡（国服实验性）');

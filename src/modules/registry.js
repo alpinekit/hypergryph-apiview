@@ -1,12 +1,7 @@
-import {endfield,arknights,community,bindings} from './roles.js';import {history} from './history.js';import {catalog,version} from './catalog.js';
+import {endfield,arknights,bindings} from './roles.js';import {version} from './catalog.js';
 export const modules=[
-{id:'endfield',group:'游戏档案',icon:'◈',title:'终末地角色卡',desc:'最后登录、存档时间、养成与数据块覆盖',run:endfield,source:'S03 · 国际服 B / 国服待核验',route:'/api/v1/game/endfield/card/detail',demo:{detail:{base:{roleId:'DEMO-1234',createTime:1700000000,lastLoginTime:1795824000,saveTime:1795824300},chars:[{name:'示例干员 A',level:60,weapon:{name:'示例武器'}},{name:'示例干员 B',level:40}],spaceShip:{},domain:[]}}},
-{id:'arknights',group:'游戏档案',icon:'◇',title:'明日方舟角色卡',desc:'最近在线相关时间、存档与干员数据',run:arknights,source:'S01 / S01a · 历史样本',route:'/api/v1/game/player/info',demo:{data:{status:{registerTs:1700000000,lastOnlineTs:1795824000,storeTs:1795824300,level:82},chars:[{charId:'demo_01',level:50,evolvePhase:2}],building:{}}}},
-{id:'community',group:'账号与社区',icon:'◎',title:'社区个人资料',desc:'社区时间字段与本人资料',run:community,source:'S03 · 国际服 B',route:'/web/v2/user',demo:{basicUser:{nickname:'示例用户',id:'DEMO-5678',createdAt:1700000000,latestLoginAt:1795824000}}},
-{id:'bindings',group:'账号与社区',icon:'⌘',title:'角色绑定',desc:'游戏、渠道、区服和角色对应关系',run:bindings,source:'S01 / S03 / S04 · B',route:'/api/v1/game/player/binding',demo:{bindingList:[{appCode:'endfield',bindingList:[{roleId:'DEMO-1234',serverId:'demo',nickname:'示例角色'}]}]}},
-{id:'history',group:'记录分析',icon:'≋',title:'寻访历史',desc:'按卡池与原始稀有度分类统计',run:history,source:'S03 / S06 · B',route:'/api/record/char · /api/record/weapon · /user/api/inquiry/gacha/history',demo:{records:[{name:'示例角色',pool:'示例池',rarity:6,ts:1795824000},{name:'示例角色 B',pool:'示例池',rarity:4,ts:1795824100}]}},
-{id:'attendance',group:'记录分析',icon:'▦',title:'签到历史',desc:'仅查询已导入的签到日历或历史',run:catalog,source:'S03 · 国际服 B',route:'/web/v1/game/endfield/attendance/records',demo:{records:[{date:'2026-11-28',status:'示例已签到',rewardName:'示例奖励'}]}},
-{id:'wiki',group:'公开资料',icon:'▤',title:'Wiki 道具库',desc:'道具名称、分类及编号查询',run:catalog,source:'S03 / S09 · B',route:'/web/v1/wiki/item/catalog',demo:{items:[{name:'示例矿石',id:'demo_ore',category:'材料'}]}},
-{id:'map',group:'公开资料',icon:'⌖',title:'地图点位',desc:'按名称、类别和坐标查找公开点位',run:catalog,source:'S08 · 路由线索，未复测',route:'/web/v1/game/endfield/map/mark/list',demo:{marks:[{name:'示例资源点',id:'demo_1',category:'矿物',x:42,y:73}]}},
-{id:'blueprint',group:'公开资料',icon:'▧',title:'蓝图索引',desc:'查询自行导入的蓝图目录',run:catalog,source:'S08 / S18 · 路由待核验',route:'暂无可靠路径',demo:{blueprints:[{name:'示例生产线',id:'demo_bp',description:'虚构蓝图'}]}},
-{id:'version',group:'公开资料',icon:'↻',title:'启动器版本',desc:'解析公开版本响应，区分渠道',run:version,source:'S10 / S11 · B',route:'/launcher/get_latest_launcher',publicUrls:{cn:'https://launcher.hypergryph.com/launcher/get_latest_launcher',global:'https://launcher.gryphline.com/launcher/get_latest_launcher'},demo:{version:'0.0.0-demo',platform:'Windows',channel:'demo'}}];
+{id:'endfield',group:'游戏档案',icon:'◈',title:'终末地角色卡',desc:'最后登录、存档时间、养成与数据块覆盖',run:endfield,source:'S03 · 国际服 B / 国服待核验',route:'/api/v1/game/endfield/card/detail'},
+{id:'arknights',group:'游戏档案',icon:'◇',title:'明日方舟角色卡',desc:'最近在线相关时间、存档与干员数据',run:arknights,source:'S01 / S01a · 历史样本',route:'/api/v1/game/player/info'},
+{id:'bindings',group:'账号与社区',icon:'⌘',title:'角色绑定',desc:'游戏、渠道、区服和角色对应关系',run:bindings,source:'S01 / S03 / S04 · B',route:'/api/v1/game/player/binding'},
+{id:'version',group:'公开资料',icon:'↻',title:'启动器版本',desc:'解析公开版本响应，区分渠道',run:version,source:'S10 / S11 · B',route:'/launcher/get_latest_launcher',publicUrls:{cn:'https://launcher.hypergryph.com/launcher/get_latest_launcher',global:'https://launcher.gryphline.com/launcher/get_latest_launcher'}},
+];
